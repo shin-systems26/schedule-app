@@ -5,6 +5,19 @@ service cloud.firestore {
   match /databases/{database}/documents {
 
 
+    // Optional personal weekly templates: no access by event owners or other participants.
+    match /users/{userId}/scheduleTemplates/{templateId} {
+      allow read, delete: if request.auth != null && request.auth.uid == userId
+        && templateId == 'weekly';
+      allow create, update: if request.auth != null && request.auth.uid == userId
+        && templateId == 'weekly'
+        && request.resource.data.keys().hasOnly(['version', 'groups', 'updatedAt'])
+        && request.resource.data.version == 1
+        && request.resource.data.groups is list
+        && request.resource.data.groups.size() <= 50
+        && request.resource.data.updatedAt == request.time;
+    }
+
     match /events/{eventId} {
 
 

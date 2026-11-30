@@ -11,7 +11,8 @@ export const limit = count => ({ count });
 export const query = (ref, ...filters) => ({ ref, filters });
 export const serverTimestamp = () => null;
 function snapshot(id, data, ref) { return { id, ref, data: () => data, exists: () => !!data }; }
-export async function getDoc(ref) { const id = ref.split('/')[1]; return snapshot(id, f.events[id], ref); }
+export async function setDoc(ref,data) { if (ref.split('/')[1] !== auth.currentUser?.uid || f.failTemplate) throw {code:'permission-denied'}; (f.templates ||= {})[ref]=structuredClone(data); }
+export async function getDoc(ref) { if(ref.startsWith('users/')) {if(ref.split('/')[1]!==auth.currentUser?.uid || f.failTemplate)throw {code:'permission-denied'};return snapshot('weekly', f.templates?.[ref],ref);} const id = ref.split('/')[1]; return snapshot(id, f.events[id], ref); }
 export async function getDocs(input) {
   const ref = typeof input === 'string' ? input : input.ref;
   f.reads.push(input);
@@ -36,7 +37,7 @@ export async function addDoc(ref, data) {
   (f.responses[id] ||= []).push(data); f.writes.push({ ref, data }); return { id: 'response' };
 }
 export async function updateDoc(ref, data) { if (f.failUpdate) throw Error('Update failed'); Object.assign(f.events[ref.split('/')[1]],data); f.writes.push({ ref, data }); }
-export async function deleteDoc(ref) { delete f.events[ref.split('/')[1]]; f.writes.push({ deleted: ref }); }
+export async function deleteDoc(ref) { if(ref.startsWith('users/')) {if(ref.split('/')[1]!==auth.currentUser?.uid)throw Error('Forbidden');delete f.templates?.[ref];return;} delete f.events[ref.split('/')[1]]; f.writes.push({ deleted: ref }); }
 export function writeBatch() { const refs = []; return { delete(ref) { refs.push(ref); }, async commit() {
   if (refs.length > 500) throw Error('Batch too large');
   f.batches.push(refs.length);
