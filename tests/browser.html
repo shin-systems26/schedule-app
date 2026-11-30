@@ -81,7 +81,7 @@ await test('平日7区分・土日3区分の表と30分マスの修正・コピ�
  q('[data-weekday="1"][data-period="class2"]').click();
  for(const minute of [630,660,690,720])check(q(`[data-date="2026-10-26"][data-minute="${minute}"]`).textContent==='○','Class2 did not fill matching slot');
  check(q('[data-date="2026-10-26"][data-minute="750"]').textContent==='？','Outside class2 filled');
- const cell=()=>q('[data-date="2026-10-26"][data-minute="1050"]');check(cell().textContent==='○','Weekly not reflected');q('[data-answer="no"]').click();cell().click();check(cell().textContent==='×','30-minute edit');
+ const cell=()=>q('[data-date="2026-10-26"][data-minute="1050"]');check(cell().textContent==='○','Weekly not reflected');cell().click();check(cell().textContent==='×','30-minute edit');
  check(q('[data-date="2026-10-26"][data-minute="1080"]').textContent==='○','Adjacent cell modified');
  q('.date-navigation').children[1].click();check(q('.page-range').textContent.includes('2026-11-02'),'Next page');q('.date-navigation').children[0].click();check(cell().textContent==='×','Page lost override');
  doc().querySelector('[data-group="group2"] .copy-button').click();el('name').value='表のテスト';el('submitButton').click();await until(()=>el('submitButton').textContent==='送信済み');
@@ -90,16 +90,16 @@ await test('平日7区分・土日3区分の表と30分マスの修正・コピ�
 await test('修正を元に戻す・曜日変更後も特定日の修正を保つ',async()=>{
  fixture({user:null});await go('respond.html?event=one');await until(()=>doc().querySelector('.simple-table'));const card=doc().querySelector('[data-group="group1"]'),q=s=>card.querySelector(s);
  q('.daily-detail').open=true;await until(()=>q('.detail-table'));q('[data-date="2026-10-01"][data-minute="540"]').click();q('.copy-tools button:last-child').click();check(q('[data-date="2026-10-01"][data-minute="540"]').textContent==='？','Undo failed');
- q('[data-date="2026-10-01"][data-minute="540"]').click();q('[data-answer="no"]').click();q('[data-weekday="4"][data-period="class1"]').click();check(q('[data-date="2026-10-01"][data-minute="540"]').textContent==='○','Override lost');check(q('[data-date="2026-10-01"][data-minute="570"]').textContent==='×','Weekly not applied elsewhere');
+ q('[data-date="2026-10-01"][data-minute="540"]').click();q('[data-weekday="4"][data-period="class1"]').click();q('[data-weekday="4"][data-period="class1"]').click();check(q('[data-date="2026-10-01"][data-minute="540"]').textContent==='○','Override lost');check(q('[data-date="2026-10-01"][data-minute="570"]').textContent==='×','Weekly not applied elsewhere');
 });
 await test('3質問間の双方向コピー・独立編集・取り消し',async()=>{
  fixture({user:null,events:{one:{...event,groups:[...event.groups,{id:'group3',title:'工学'}]}}});await go('respond.html?event=one');await until(()=>doc().querySelectorAll('.copy-button').length===6);
  const card=id=>doc().querySelector(`[data-group="${id}"]`),cell=id=>card(id).querySelector('[data-weekday="4"][data-period="class1"]');
  check(!card('group2').querySelector('[data-source-group="group2"]'),'Self copy');
  cell('group3').click();card('group3').querySelector('.daily-detail').open=true;await until(()=>card('group3').querySelector('.detail-table'));
- card('group3').querySelector('[data-answer="no"]').click();card('group3').querySelector('[data-minute="540"]').click();
+ card('group3').querySelector('[data-minute="540"]').click();
  card('group2').querySelector('[data-source-group="group3"]').click();check(cell('group2').textContent==='○','3 to 2 failed');
- card('group2').querySelector('[data-answer="no"]').click();cell('group2').click();check(cell('group3').textContent==='○','Source changed');
+ cell('group2').click();check(cell('group3').textContent==='○','Source changed');
  card('group1').querySelector('[data-source-group="group2"]').click();check(cell('group1').textContent==='×','2 to 1 failed');
  card('group2').querySelector('[data-source-group="group1"]').click();card('group2').querySelector('.copy-tools button:last-child').click();check(cell('group2').textContent==='×','Undo copy failed');
  card('group2').querySelector('[data-source-group="group3"]').click();el('name').value='コピー検証';el('submitButton').click();await until(()=>el('submitButton').textContent==='送信済み');
@@ -211,47 +211,6 @@ await test('環境人間の必須メンバーは独立・複数指定・解除�
  check(![...area.querySelectorAll('.split-plan')].some(c=>c.textContent.includes('環境人間キャンパス')),'Maybe required admitted');check(area.querySelector('.split-plan').textContent.includes('工学キャンパス'),'Engineering affected');check([...area.querySelectorAll('.split-plan')].some(c=>c.textContent.includes('オンライン')),'Online affected');
  inputs[2].click();await search();check([...area.querySelectorAll('.split-plan')].some(c=>c.textContent.includes('環境人間キャンパス')),'Removal failed');check(testFixture.writes.length===0,'Saved constraints');
  el('logoutButton').click();await until(()=>!el('practiceEnvironmentRequired'));
-});
-await test('選んだ回答を一度で入力・平日と土日をまとめて設定・特定日を維持',async()=>{
- fixture({user:null,events:{one:{...event,startDate:'2026-10-26',endDate:'2026-11-01'}}});await go('respond.html?event=one');await until(()=>doc().querySelector('.simple-table'));
- const card=doc().querySelector('[data-group="group1"]'),q=s=>card.querySelector(s);
- q('[data-answer="no"]').click();q('[data-weekday="1"][data-period="class1"]').click();check(q('[data-weekday="1"][data-period="class1"]').textContent==='×','No requires repeated click');
- q('.daily-detail').open=true;await until(()=>q('.detail-table'));q('[data-answer="yes"]').click();q('[data-date="2026-10-26"][data-minute="540"]').click();
- q('[data-answer="no"]').click();const sections=q('.bulk-weekly').querySelectorAll('section');
- sections[0].querySelector('button').click();sections[0].querySelector('input[value="class1"]').checked=true;sections[0].querySelectorAll('button')[1].click();
- for(const d of [1,2,3,4,5])check(q(`[data-weekday="${d}"][data-period="class1"]`).textContent==='×','Weekday bulk missing');
- check(q('[data-date="2026-10-26"][data-minute="540"]').textContent==='○','Exception erased');
- q('[data-answer="yes"]').click();sections[1].querySelector('button').click();sections[1].querySelector('input[value="afternoon"]').checked=true;sections[1].querySelectorAll('button')[1].click();
- check(q('[data-weekday="6"][data-period="afternoon"]').textContent==='○','Saturday');check(q('[data-weekday="0"][data-period="afternoon"]').textContent==='○','Sunday');
- q('.copy-tools button:last-child').click();check(q('[data-weekday="6"][data-period="afternoon"]').textContent==='？','Undo batch');
-});
-await test('特定日の範囲・終日変更、無効範囲、取り消しと送信',async()=>{
- fixture({user:null});await go('respond.html?event=one');await until(()=>doc().querySelector('.simple-table'));
- const card=doc().querySelector('[data-group="group1"]'),q=s=>card.querySelector(s);
- q('.daily-detail').open=true;await until(()=>q('.detail-table'));q('[data-answer="no"]').click();q('[data-date="2026-10-01"][data-minute="540"]').click();
- const select=q('.range-editor').querySelectorAll('select'),apply=q('.range-editor').querySelectorAll('button')[1];
- select[1].value='1080';select[2].value='1260';q('[data-answer="yes"]').click();apply.click();
- check(q('[data-date="2026-10-01"][data-minute="1080"]').textContent==='○','Range not applied');check(q('[data-date="2026-10-01"][data-minute="1230"]').textContent==='○','Last cell');check(q('[data-date="2026-10-01"][data-minute="1260"]').textContent==='？','Outside changed');check(q('[data-date="2026-10-01"][data-minute="540"]').textContent==='×','Earlier exception lost');
- select[2].value='540';apply.click();check(q('.edit-status').textContent.includes('開始・終了'),'Invalid range accepted');
- q('.copy-tools button:last-child').click();check(q('[data-date="2026-10-01"][data-minute="1080"]').textContent==='？','Undo range failed');
- q('[data-answer="no"]').click();q('.range-editor').querySelector('button').click();apply.click();
- check([...q('.detail-table tbody tr').querySelectorAll('button')].every(b=>b.textContent==='×'),'Whole day');
- el('name').value='一括テスト';el('submitButton').click();await until(()=>el('submitButton').textContent==='送信済み');check(testFixture.responses.one[0].answers.group1['2026-10-01 08:00〜22:00']==='no','Whole day serialization');
-});
-await test('本人専用テンプレート：曜日だけ保存・読み込み・例外維持・取り消し・他人との分離',async()=>{
- fixture();window.confirmDelete=true;await go('respond.html?event=one');await until(()=>!el('templateSave').disabled);
- const card=doc().querySelector('[data-group="group1"]'),q=s=>card.querySelector(s);q('[data-weekday="4"][data-period="class1"]').click();
- el('templateSave').click();await until(()=>el('templateStatus').textContent.includes('保存しました'));const templates=structuredClone(testFixture.templates);
- check(!JSON.stringify(templates).includes('exceptions'),'Exceptions saved');
- q('[data-answer="no"]').click();q('[data-weekday="4"][data-period="class1"]').click();q('.daily-detail').open=true;await until(()=>q('.detail-table'));q('[data-date="2026-10-01"][data-minute="540"]').click();
- el('templateLoad').click();await until(()=>el('templateStatus').textContent.includes('件を読み込み'));check(q('[data-weekday="4"][data-period="class1"]').textContent==='○','Load failed');check(q('[data-date="2026-10-01"][data-minute="540"]').textContent==='×','Current exception lost');
- q('.copy-tools button:last-child').click();check(q('[data-weekday="4"][data-period="class1"]').textContent==='×','Undo template');
- fixture({user:{uid:'other'},templates});await go('respond.html?event=one');await until(()=>!el('templateLoad').disabled);el('templateLoad').click();await until(()=>el('templateStatus').textContent.includes('まだありません'));
- fixture({user:null,templates});await go('respond.html?event=one');await until(()=>doc().querySelector('.simple-table'));check(el('templateLoad').disabled,'Anonymous load enabled');check(!el('submitButton').disabled,'Anonymous response blocked');
-});
-await test('テンプレート保存失敗でも回答は一度だけ送信される',async()=>{
- fixture({failTemplate:true});await go('respond.html?event=one');await until(()=>!el('templateRemember').disabled);el('templateRemember').checked=true;el('name').value='保存エラーテスト';el('submitButton').click();
- await until(()=>el('templateStatus').textContent.includes('権限'));check(el('submitButton').textContent==='送信済み','Response reported failed');check(testFixture.responses.one.length===1,'Duplicate response');check(el('submitButton').disabled,'Resubmit enabled');
 });
 document.querySelector('#summary').textContent=`${passed} passed / ${failed} failed`;
 fixture();await go('#manage=one');
